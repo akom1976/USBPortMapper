@@ -2,8 +2,8 @@ import Foundation
 
 // MARK: - Tipo di connettore (valore `UsbConnector` scritto nel kext)
 
-/// Tipo fisico della presa, come lo intende macOS (`UsbConnector` in ACPI / nel kext).
-/// Solo i valori utili su un Hackintosh desktop/portatile sono esposti all'utente.
+/// Physical connector type as represented by UsbConnector in ACPI or the kext.
+/// The interface exposes values relevant to Hackintosh desktops and laptops.
 public enum ConnectorType: Int, Codable, CaseIterable, Identifiable, Sendable {
     case usb2TypeA     = 0    // Presa Type‑A USB 2.0
     case usb3TypeA     = 3    // Presa Type‑A USB 3.x
@@ -25,7 +25,7 @@ public enum ConnectorType: Int, Codable, CaseIterable, Identifiable, Sendable {
 
     public var shortCode: String { "Type \(rawValue)" }
 
-    /// Spiegazione breve mostrata nei tooltip.
+    /// Short description for tooltips.
     public var help: String {
         switch self {
         case .usb2TypeA:
@@ -41,7 +41,7 @@ public enum ConnectorType: Int, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Nome di un simbolo SF Symbols adatto.
+    /// Name of the corresponding SF Symbol.
     public var symbol: String {
         switch self {
         case .usb2TypeA, .usb3TypeA:     return "cable.connector"
@@ -50,7 +50,7 @@ public enum ConnectorType: Int, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Tipo suggerito da un valore UsbConnector letto dall'ACPI/IORegistry.
+    /// Suggests a connector type from the UsbConnector value in ACPI or IORegistry.
     public init?(acpiValue: Int) {
         self.init(rawValue: acpiValue)
     }
@@ -58,7 +58,7 @@ public enum ConnectorType: Int, Codable, CaseIterable, Identifiable, Sendable {
 
 // MARK: - Bus della porta
 
-/// Bus logico della porta: le prese USB 3 espongono DUE porte (HSxx per 2.0, SSxx per 3.x).
+/// Logical USB bus. A USB 3 socket typically exposes an HS port for USB 2 and an SS port for USB 3.
 public enum PortBus: String, Codable, Sendable {
     case usb2    // High‑Speed (HSxx / AppleUSB20XHCIPort)
     case usb3    // SuperSpeed (SSxx / AppleUSB30XHCIPort)
@@ -72,7 +72,7 @@ public enum PortBus: String, Codable, Sendable {
         }
     }
 
-    /// Deduce il bus dal nome della classe IOKit o, in mancanza, dal nome ACPI.
+    /// Infers the bus from the IOKit class name, falling back to the ACPI name.
     public static func infer(className: String, portName: String) -> PortBus {
         if className.contains("20") { return .usb2 }
         if className.contains("30") { return .usb3 }
@@ -85,7 +85,7 @@ public enum PortBus: String, Codable, Sendable {
 
 // MARK: - Velocità negoziata
 
-/// Codici Device Speed salvati nei progetti.
+/// Device Speed codes stored in project files.
 public enum USBSpeed: Int, Codable, CaseIterable, Comparable, Sendable {
     case low = 0, full = 1, high = 2, superSpeed = 3, superSpeedPlus = 4, superSpeedPlus2x2 = 5
 
@@ -113,7 +113,7 @@ public enum USBSpeed: Int, Codable, CaseIterable, Comparable, Sendable {
         }
     }
 
-    /// true se la velocità è USB 3.x.
+    /// Whether the speed is USB 3.x or faster.
     public var isSuperSpeed: Bool { self >= .superSpeed }
 
     public static func < (a: USBSpeed, b: USBSpeed) -> Bool { a.rawValue < b.rawValue }
@@ -122,31 +122,31 @@ public enum USBSpeed: Int, Codable, CaseIterable, Comparable, Sendable {
 // MARK: - Porta
 
 public struct USBPort: Codable, Identifiable, Hashable, Sendable {
-    /// Identificativo stabile: "<controller>/<nome porta>", es. "XHC/HS01".
+    /// Stable identifier combining controller and port names, such as XHC/HS01.
     public var id: String
-    /// Nome ACPI della porta (HS01, SS03, PRT1…). Diventa la chiave nel dizionario `ports` del kext.
+    /// ACPI name such as HS01, SS03, or PRT1, used as the key in the kext’s ports dictionary.
     public var name: String
-    /// Indirizzo della porta sul controller (proprietà `port`, 1…26 tipicamente).
+    /// Controller port address from the port property, typically 1 through 26.
     public var address: Int
     public var bus: PortBus
     public var controllerID: String
-    /// `UsbConnector` già presente nell'ACPI (se esiste). Utile come suggerimento.
+    /// Existing ACPI UsbConnector value, if available, used as a hint.
     public var acpiConnector: Int?
 
     // — Scelte dell'utente —
-    /// Tipo di connettore assegnato. `nil` = porta esclusa dal kext.
+    /// Assigned connector type. A nil value excludes the port from the kext.
     public var connector: ConnectorType?
-    /// Descrizione libera della presa fisica (es. "Frontale sx alta").
+    /// User description of the physical socket, such as “Upper left front”.
     public var comment: String
-    /// ID della porta companion (HS ↔ SS della stessa presa fisica).
+    /// Identifier of the HS or SS companion on the same socket.
     public var companionID: String?
-    /// true quando l'utente ha modificato a mano tipo/inclusione: non sovrascrivere automaticamente.
+    /// Whether a manual assignment should take precedence over automatic detection.
     public var userEdited: Bool
 
     // — Dati raccolti durante i test —
-    /// Velocità osservate su questa porta durante la sessione di mappatura.
+    /// Speeds observed on this port during the mapping session.
     public var seenSpeeds: Set<USBSpeed>
-    /// Ultimo dispositivo visto sulla porta.
+    /// Last device observed on this port.
     public var lastDeviceName: String?
 
     public init(name: String, address: Int, bus: PortBus, controllerID: String,
@@ -169,10 +169,10 @@ public struct USBPort: Codable, Identifiable, Hashable, Sendable {
 
     public var isIncluded: Bool { connector != nil }
     public var wasTested: Bool { !seenSpeeds.isEmpty }
-    /// Etichetta "Port 01".
+    /// Formatted address label, such as “Port 01”.
     public var addressLabel: String { String(format: "Port %02d", address) }
 
-    /// Tipo di connettore più probabile, dedotto da bus, ACPI e dispositivi visti.
+    /// Likely connector type based on the bus, ACPI data, and observed devices.
     public var suggestedConnector: ConnectorType {
         // 1. Dispositivi tipicamente interni (prioritari: l'ACPI spesso li dichiara come Type‑A).
         if let dev = lastDeviceName?.lowercased(),
@@ -194,21 +194,21 @@ public struct USBPort: Codable, Identifiable, Hashable, Sendable {
 // MARK: - Controller
 
 public struct USBController: Codable, Identifiable, Hashable, Sendable {
-    /// Nome ACPI del controller (XHC, XHC1, PTXH…). Usato anche come ID.
+    /// Controller identifier derived from an ACPI name such as XHC, XHC1, or PTXH.
     public var id: String
-    /// Classe del driver (AppleUSBXHCISPTLP, AppleUSBXHCIPCI…) oppure "IOPCIDevice" se senza driver.
+    /// Driver class such as AppleUSBXHCISPTLP or AppleUSBXHCIPCI, or IOPCIDevice if unclaimed.
     public var className: String
-    /// Percorso IOService del dispositivo PCI (per IOPathMatch).
+    /// IOService path of the PCI device for IOPathMatch.
     public var pciPath: String?
     public var vendorID: UInt16?
     public var deviceID: UInt16?
-    /// true se macOS ha caricato un driver XHCI nativo per questo controller.
+    /// Whether macOS loaded a native XHCI driver for this controller.
     public var hasNativeDriver: Bool
     public var ports: [USBPort]
-    /// Nome ACPI reale (per IONameMatch). Diverso da `id` solo quando due controller hanno
-    /// lo stesso nome e l'app aggiunge un suffisso (es. "XHC_2"). `nil` nei progetti vecchi = `id`.
+    /// Actual ACPI name for IONameMatch. When multiple controllers share a name,
+    /// the identifier may include a suffix such as XHC_2. Older projects fall back to the identifier.
     public var matchName: String?
-    /// Percorso IOService del driver XHCI (per IOPathMatch quando i nomi ACPI sono duplicati).
+    /// IOService path of the XHCI driver for IOPathMatch when ACPI names collide.
     public var driverPath: String?
 
     public init(id: String, className: String, pciPath: String? = nil,
@@ -226,17 +226,17 @@ public struct USBController: Codable, Identifiable, Hashable, Sendable {
         self.ports = ports
     }
 
-    /// Nome usato per IONameMatch nel kext.
+    /// Name to use for IONameMatch in the generated kext.
     public var nameForMatching: String { matchName ?? id }
 
     public var includedPorts: [USBPort] { ports.filter(\.isIncluded) }
-    /// Porte che contano nel limite di 15 endpoint di macOS.
+    /// Ports that count toward the macOS limit of 15 logical ports.
     public var activeEndpointCount: Int { includedPorts.count }
-    /// Numero di porta più alto incluso → `port-count` del kext.
+    /// Highest included port address, used as the kext’s port-count value.
     public var portCount: Int { includedPorts.map(\.address).max() ?? 0 }
     public var isOverLimit: Bool { activeEndpointCount > USBLimits.maxPortsPerController }
 
-    /// Valore `IOPCIPrimaryMatch`, es. "0xa36d8086" (device<<16 | vendor).
+    /// IOPCIPrimaryMatch value, such as 0xa36d8086, with the device ID above the vendor ID.
     public var pciPrimaryMatch: String? {
         guard let v = vendorID, let d = deviceID else { return nil }
         return String(format: "0x%04x%04x", d, v)
@@ -249,17 +249,17 @@ public struct USBController: Codable, Identifiable, Hashable, Sendable {
 }
 
 public enum USBLimits {
-    /// macOS (da 10.11 in poi) gestisce al massimo 15 porte per controller XHCI.
+    /// macOS limits each XHCI controller to 15 logical ports.
     public static let maxPortsPerController = 15
 }
 
 // MARK: - Formato del kext
 
 public enum KextFlavor: String, Codable, CaseIterable, Identifiable, Sendable {
-    /// Kext "codeless" che usa la classe Apple AppleUSBHostMergeProperties. Nessuna dipendenza.
+    /// Codeless kext using AppleUSBHostMergeProperties without an additional driver.
     case usbMap
-    /// Kext per USBToolBox (richiede USBToolBox.kext caricato prima). Funziona anche con
-    /// controller non supportati nativamente e senza dipendere dallo SMBIOS.
+    /// Map for USBToolBox. Load USBToolBox.kext before this bundle.
+    /// Model matching is optional. Some controllers may require additional driver support.
     case utbMap
 
     public var id: String { rawValue }
@@ -292,8 +292,8 @@ public enum KextFlavor: String, Codable, CaseIterable, Identifiable, Sendable {
 
 public struct MappingProject: Codable, Sendable {
     public static let fileExtension = "usbmap"
-    /// 2: le velocità dei test sono lette con la codifica corretta di IOUSBHostConnectionSpeed.
-    ///    I progetti in formato 1 vengono migrati azzerando i risultati dei test.
+    /// Format 2 uses the IOUSBHostConnectionSpeed encoding for recorded speeds.
+    /// Migration from format 1 clears previous test results.
     public static let currentFormatVersion = 2
 
     public var formatVersion: Int
@@ -303,7 +303,7 @@ public struct MappingProject: Codable, Sendable {
     public var modifiedAt: Date
     public var kextFlavor: KextFlavor
     public var bundleName: String
-    /// Se true, aggiunge la chiave `model` alle personality (consigliato con USBMap).
+    /// Whether to add a model key to each personality for SMBIOS matching.
     public var matchModel: Bool
     public var controllers: [USBController]
 
@@ -320,13 +320,13 @@ public struct MappingProject: Codable, Sendable {
         self.controllers = controllers
     }
 
-    /// Trova (in lettura) una porta dato il suo ID.
+    /// Looks up a port by its identifier.
     public func port(withID id: String) -> USBPort? {
         for c in controllers { if let p = c.ports.first(where: { $0.id == id }) { return p } }
         return nil
     }
 
-    /// Modifica una porta in place dato il suo ID.
+    /// Updates a port in place by its identifier.
     public mutating func updatePort(_ id: String, _ change: (inout USBPort) -> Void) {
         for ci in controllers.indices {
             if let pi = controllers[ci].ports.firstIndex(where: { $0.id == id }) {

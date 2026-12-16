@@ -1,7 +1,7 @@
 import SwiftUI
 import USBMapCore
 
-/// Guida rapida integrata: spiega il perché di ogni passaggio senza gergo inutile.
+/// Built-in quick guide explaining the purpose of each mapping step.
 struct QuickGuideView: View {
     private struct Topic: Identifiable {
         let id = UUID()

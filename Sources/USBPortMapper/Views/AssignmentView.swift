@@ -1,7 +1,7 @@
 import SwiftUI
 import USBMapCore
 
-/// Passo 3: assegnazione rapida del tipo di presa e controllo del limite di 15 porte.
+/// Step 3 assigns connector types and checks the 15-port limit.
 struct AssignmentView: View {
     @EnvironmentObject var model: AppModel
     @State private var filter: Filter = .all

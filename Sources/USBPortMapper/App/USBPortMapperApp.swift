@@ -51,8 +51,8 @@ struct USBPortMapperApp: App {
     }
 }
 
-/// Necessario quando l'app è lanciata come eseguibile Swift Package (senza bundle .app):
-/// rende l'app "normale" con icona nel Dock, menu e finestra in primo piano.
+/// Configures the Dock icon, menu, and foreground window when launching
+/// the Swift package executable without an application bundle.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
 
@@ -66,10 +66,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Dentro "USB Port Mapper.app" l'icona arriva da AppIcon.icns (CFBundleIconFile).
-    /// Quando l'app è avviata da Xcode o con `swift run` non c'è un bundle .app: carichiamo
-    /// l'icona dal bundle di risorse di SwiftPM che sta accanto all'eseguibile.
-    /// (Non usiamo `Bundle.module`, che va in crash se il bundle di risorse manca.)
+    /// Packaged builds use AppIcon.icns through CFBundleIconFile.
+    /// When running from Xcode or SwiftPM, load the icon from the resource bundle
+    /// beside the executable. Resolve the URL explicitly because accessing
+    /// Bundle.module can terminate the app when the bundle is missing.
     private func applyDevelopmentIcon() {
         guard Bundle.main.bundleURL.pathExtension != "app",
               let exeDir = Bundle.main.executableURL?.deletingLastPathComponent() else { return }

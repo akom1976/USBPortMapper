@@ -1,8 +1,8 @@
-# Riferimenti e ringraziamenti
+# Third-party notices and acknowledgments
 
-- [USBMap di CorpNewt](https://github.com/corpnewt/USBMap) è stato consultato come riferimento per la scoperta per gruppi e il formato degli iniettori. Il repository Python non viene distribuito con l’app. Si riporta il relativo avviso MIT per attribuzione.
-- [USBToolBox](https://github.com/USBToolBox/kext) è un progetto esterno. Il suo driver è necessario per usare il formato UTBMap e va ottenuto separatamente.
-- [OpenCore](https://github.com/acidanthera/OpenCorePkg) è il bootloader di riferimento. Il pacchetto non include una EFI.
+- [CorpNewt’s USBMap](https://github.com/corpnewt/USBMap) served as a reference for grouped port discovery and the injector format. The app does not bundle the Python repository. Its MIT notice appears below.
+- [USBToolBox](https://github.com/USBToolBox/kext) provides the driver required for UTBMap. Obtain it separately.
+- [OpenCore](https://github.com/acidanthera/OpenCorePkg) is the target bootloader. This project does not include an EFI configuration.
 
 ## USBMap
 

@@ -2,15 +2,15 @@ import Foundation
 import IOKit
 import USBMapCore
 
-/// Informazioni di sistema utili prima di mappare.
+/// System information for the initial mapping checks.
 struct SystemDiagnostics {
     var smbiosModel: String = ""
     var macOSVersion: String = ""
     var usbToolBoxLoaded = false
     var usbInjectAllLoaded = false
-    /// Controller XHCI senza driver nativo (servono XHCI-unsupported o USBToolBox).
+    /// XHCI controllers without native drivers that may need additional support.
     var unsupportedControllers: [String] = []
-    /// Numero di dispositivi USB attualmente collegati in tutto il sistema.
+    /// Number of detected root ports with a connected device.
     var connectedDeviceCount = 0
 
     static func collect(controllers: [DetectedController]) -> SystemDiagnostics {

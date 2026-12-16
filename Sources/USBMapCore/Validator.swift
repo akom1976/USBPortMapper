@@ -17,7 +17,7 @@ public struct ValidationIssue: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Controlli eseguiti prima dell'esportazione (e mostrati in tempo reale).
+/// Live validation checks that also run before export.
 public enum Validator {
 
     static func structureError(_ project: MappingProject) -> String? {
@@ -48,9 +48,9 @@ public enum Validator {
         return nil
     }
 
-    /// - Parameter presentPortIDs: porte viste nell'ultima scansione di questo computer. Se indicato,
-    ///   segnala le porte incluse che non esistono qui (progetto aperto su un'altra macchina o dopo
-    ///   un cambio di BIOS/hardware).
+    /// - Parameter presentPortIDs: Port identifiers from the latest scan on this computer.
+    ///   When provided, flags included ports missing from this machine, for example
+    ///   after a BIOS change or when opening a project on different hardware.
     public static func validate(_ project: MappingProject, presentPortIDs: Set<String>? = nil) -> [ValidationIssue] {
         var issues: [ValidationIssue] = []
         if let error = structureError(project) { return [.init(.error, error)] }

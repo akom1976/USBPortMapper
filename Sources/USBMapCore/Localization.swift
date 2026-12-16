@@ -1,10 +1,10 @@
 import Foundation
 
-/// Localizzazione dell'app.
+/// Application localization.
 ///
-/// Le chiavi sono le frasi italiane originali: se manca una traduzione viene mostrato l'italiano.
-/// I file `Localizable.strings` stanno nelle cartelle `<lingua>.lproj` delle risorse dell'app.
-/// Le frasi con valori variabili usano `%@` (tutti i valori vengono passati come testo).
+/// The original Italian strings serve as lookup keys and fallbacks for missing translations.
+/// Each language has a Localizable.strings file in its own .lproj resource folder.
+/// Format strings use %@ placeholders. The caller passes each value as text.
 public enum Loc {
 
     public struct Language: Identifiable, Hashable, Sendable {
@@ -14,7 +14,7 @@ public enum Loc {
         init(_ code: String, _ name: String) { self.code = code; self.name = name }
     }
 
-    /// Lingue supportate.
+    /// Languages available in the app.
     public static let supportedLanguages: [Language] = [
         Language("it", "Italiano"),
         Language("en", "English"),
@@ -27,13 +27,13 @@ public enum Loc {
         Language("ja", "日本語")
     ]
 
-    /// Bundle che contiene le cartelle .lproj (impostato dall'app all'avvio).
+    /// Resource bundle containing the .lproj folders, configured at launch.
     public static var resourceBundle: Bundle? { didSet { reload() } }
 
-    /// Lingua scelta nell'app; `nil` = segui la lingua di sistema.
+    /// User preference. A nil value follows the system language.
     public static var languageOverride: String? { didSet { reload() } }
 
-    /// Lingua effettivamente in uso.
+    /// The language currently in use.
     public private(set) static var currentLanguage = "it"
     private static var table: Bundle?
 
@@ -53,7 +53,7 @@ public enum Loc {
         }
     }
 
-    /// Traduce una frase (chiave = testo italiano). Con argomenti sostituisce i `%@`.
+    /// Looks up the Italian key and substitutes any arguments into %@ placeholders.
     public static func tr(_ key: String, _ args: [String] = []) -> String {
         let format = table?.localizedString(forKey: key, value: key, table: "Localizable") ?? key
         guard !args.isEmpty else { return format }
@@ -63,7 +63,7 @@ public enum Loc {
     public static var locale: Locale { Locale(identifier: currentLanguage) }
 }
 
-/// Scorciatoia: `L("Testo")` oppure `L("Porta %@ su %@", nome, controller)`.
+/// Shorthand for translating a key with optional formatting arguments.
 public func L(_ key: String, _ args: CustomStringConvertible...) -> String {
     Loc.tr(key, args.map(\.description))
 }

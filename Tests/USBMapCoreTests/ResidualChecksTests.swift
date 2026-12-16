@@ -1,7 +1,7 @@
 import XCTest
 @testable import USBMapCore
 
-/// Test per le verifiche residue dell'audit del 16/12/2026.
+/// Regression tests for findings from the December 2026 audit.
 final class ResidualChecksTests: XCTestCase {
 
     private func port(_ name: String, _ address: Int, usb3: Bool = false, device: String? = nil) -> DetectedPort {
@@ -10,7 +10,7 @@ final class ResidualChecksTests: XCTestCase {
                      deviceName: device, deviceSpeed: device == nil ? nil : (usb3 ? .superSpeed : .high))
     }
 
-    /// Due controller con lo stesso nome ACPI ("XHC"): il secondo riceve il suffisso "XHC_2".
+    /// Two controllers share the ACPI name XHC. The second receives the identifier XHC_2.
     private func duplicateScan(withPaths: Bool) -> [DetectedController] {
         [
             DetectedController(acpiName: "XHC", className: "AppleUSBXHCIPCI", vendorID: 0x8086, deviceID: 0xA36D,

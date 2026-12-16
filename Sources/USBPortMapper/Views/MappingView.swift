@@ -1,7 +1,7 @@
 import SwiftUI
 import USBMapCore
 
-/// Passo 2: griglia live delle porte. Quando colleghi un dispositivo, la porta si illumina.
+/// Step 2 highlights a port in the live grid when a device connects.
 struct MappingView: View {
     @EnvironmentObject var model: AppModel
     @State private var showOnlyTested = false

@@ -1,9 +1,9 @@
 import Foundation
 import IOKit
 
-/// Riceve da IOKit le notifiche di collegamento/scollegamento dei dispositivi USB
-/// (IOUSBHostDevice) e chiama `onChange` sul main thread, con un piccolo ritardo per
-/// lasciare a macOS il tempo di aggiornare l'IORegistry (velocità, nome prodotto…).
+/// Receives IOKit notifications when USB host devices connect or disconnect.
+/// Calls onChange on the main thread after a short delay so macOS can update
+/// the negotiated speed, product name, and other IORegistry properties.
 final class USBHotplugMonitor {
 
     var onChange: (() -> Void)?

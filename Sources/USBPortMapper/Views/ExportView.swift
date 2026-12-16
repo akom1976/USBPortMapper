@@ -1,7 +1,7 @@
 import SwiftUI
 import USBMapCore
 
-/// Passo 4: riepilogo, validazione, anteprima Info.plist ed esportazione del kext.
+/// Step 4 summarizes and validates the map, previews Info.plist, and exports the kext.
 struct ExportView: View {
     @EnvironmentObject var model: AppModel
     @State private var showPlist = true
@@ -138,7 +138,7 @@ struct ExportView: View {
     }
 }
 
-/// Elenco compatto delle porte incluse come badge.
+/// Compact list of badges for included ports.
 private struct FlowList: View {
     let ports: [USBPort]
     var body: some View {

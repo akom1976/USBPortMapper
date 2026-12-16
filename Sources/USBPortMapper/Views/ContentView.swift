@@ -1,7 +1,7 @@
 import SwiftUI
 import USBMapCore
 
-/// Finestra principale: barra laterale con i passi del flusso + area di dettaglio.
+/// Main window with a workflow sidebar and detail pane.
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
 

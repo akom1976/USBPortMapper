@@ -4,7 +4,7 @@ import AppKit
 import UniformTypeIdentifiers
 import USBMapCore
 
-/// Passi del flusso guidato (navigabili liberamente dalla barra laterale).
+/// Workflow steps accessible from the sidebar in any order.
 enum WorkflowStep: String, CaseIterable, Identifiable {
     case diagnostics, assistant, mapping, assignment, export, guide
     var id: String { rawValue }
@@ -32,7 +32,7 @@ enum WorkflowStep: String, CaseIterable, Identifiable {
     }
 }
 
-/// Stato centrale dell'app (pattern MVVM: le viste osservano questo oggetto).
+/// Shared application state observed by the SwiftUI views.
 @MainActor
 final class AppModel: ObservableObject {
 
@@ -58,12 +58,12 @@ final class AppModel: ObservableObject {
     }
     @Published var step: WorkflowStep = .diagnostics
     @Published var diagnostics = SystemDiagnostics()
-    /// Porte con un dispositivo collegato ora (portID → nome dispositivo).
+    /// Currently occupied ports keyed by port identifier, with device names as values.
     @Published private(set) var occupied: [String: String] = [:]
-    /// Porte da evidenziare (appena attivate) con la data dell'evento.
+    /// Recently activated ports and the timestamps used to expire their highlights.
     @Published private(set) var highlighted: [String: Date] = [:]
     @Published private(set) var events: [PortActivityEvent] = []
-    /// Porte viste nell'ultima scansione: serve a segnalare porte del progetto che qui non esistono.
+    /// Port identifiers from the latest scan, used to flag missing project ports.
     @Published private(set) var detectedPortIDs: Set<String> = []
     @Published var liveMonitoring = true {
         didSet {
@@ -84,14 +84,14 @@ final class AppModel: ObservableObject {
     @Published var hasUnsavedChanges = false
     @Published var alertMessage: String?
 
-    /// Abbinamento guidato delle companion: l'utente inserisce un dispositivo USB 2 e uno USB 3
-    /// nella stessa presa e l'app collega automaticamente le due porte.
+    /// Guided companion pairing. The user connects USB 2 and USB 3 devices in sequence
+    /// to the same socket and the app links the corresponding logical ports.
     @Published var pairingActive = false
     @Published private(set) var pairingFirstPortID: String?
 
     @Published var selectedPortID: String?
 
-    /// Lingua dell'interfaccia ("" = lingua di sistema). Salvata nelle preferenze.
+    /// Saved interface language. An empty string follows the system language.
     @Published var language: String = UserDefaults.standard.string(forKey: AppModel.languageKey) ?? "" {
         didSet {
             UserDefaults.standard.set(language, forKey: Self.languageKey)
@@ -103,9 +103,9 @@ final class AppModel: ObservableObject {
 
     nonisolated static let languageKey = "appLanguage"
 
-    /// Indica a `Loc` dove trovare le cartelle `.lproj` e applica la lingua salvata.
-    /// • In "USB Port Mapper.app" le traduzioni sono in Contents/Resources (Bundle.main).
-    /// • Avviando da Xcode / `swift run` stanno nel bundle di risorse SwiftPM accanto all'eseguibile.
+    /// Configures the localization bundle and applies the saved language preference.
+    /// - The packaged app loads translations from Contents/Resources in the main bundle.
+    /// - Xcode and SwiftPM builds use the resource bundle beside the executable.
     nonisolated static func configureLocalization() {
         let saved = UserDefaults.standard.string(forKey: languageKey) ?? ""
         Loc.languageOverride = saved.isEmpty ? nil : saved
@@ -259,7 +259,7 @@ final class AppModel: ObservableObject {
         hasUnsavedChanges = true
     }
 
-    /// Applica i suggerimenti per rientrare nel limite di 15 porte su un controller.
+    /// Applies suggested exclusions to bring a controller within the 15-port limit.
     func applyLimitSuggestions(controllerID: String) {
         guard let c = project.controllers.first(where: { $0.id == controllerID }) else { return }
         let excess = c.activeEndpointCount - USBLimits.maxPortsPerController

@@ -51,7 +51,7 @@ extension ValidationIssue.Severity {
 
 // MARK: - Badge
 
-/// Badge del tipo di connettore assegnato (o "Esclusa").
+/// Badge showing the assigned connector type or excluded status.
 struct ConnectorBadge: View {
     let type: ConnectorType?
     var compact = false
@@ -84,7 +84,7 @@ struct BusBadge: View {
     }
 }
 
-/// Indicatori "testata con 2.0 / 3.x".
+/// Indicators for USB 2 and USB 3 test coverage.
 struct TestedBadges: View {
     let port: USBPort
     var body: some View {
@@ -102,7 +102,7 @@ struct TestedBadges: View {
     }
 }
 
-/// Pallino di stato live.
+/// Live status indicator.
 struct LiveDot: View {
     let active: Bool
     var body: some View {
@@ -199,7 +199,7 @@ struct StatusRow: View {
     }
 }
 
-/// Menu per scegliere il tipo di connettore (incluso "Escludi").
+/// Menu for assigning a connector type or excluding the port.
 struct ConnectorMenu: View {
     @EnvironmentObject var model: AppModel
     let port: USBPort

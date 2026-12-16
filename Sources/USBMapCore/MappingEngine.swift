@@ -1,12 +1,12 @@
 import Foundation
 
-/// Istantanea di una porta letta dal sistema (IORegistry) in un certo momento.
+/// A snapshot of a port in IORegistry.
 public struct DetectedPort: Hashable, Sendable {
     public var name: String
     public var address: Int
     public var className: String
     public var acpiConnector: Int?
-    /// Dispositivo attualmente collegato (nil se la porta è vuota).
+    /// The connected device name, or nil when the port is empty.
     public var deviceName: String?
     public var deviceSpeed: USBSpeed?
 
@@ -17,7 +17,7 @@ public struct DetectedPort: Hashable, Sendable {
     }
 }
 
-/// Istantanea di un controller letto dal sistema.
+/// A controller snapshot from the current scan.
 public struct DetectedController: Hashable, Sendable {
     public var acpiName: String
     public var className: String
@@ -26,9 +26,9 @@ public struct DetectedController: Hashable, Sendable {
     public var deviceID: UInt16?
     public var hasNativeDriver: Bool
     public var ports: [DetectedPort]
-    /// Nome ACPI originale, prima dell'eventuale suffisso di disambiguazione.
+    /// Original ACPI name before any suffix added to distinguish duplicate names.
     public var matchName: String?
-    /// Percorso IOService del driver XHCI.
+    /// IOService path of the XHCI driver.
     public var driverPath: String?
     public var declaredCount: Int?
     public var mapToken: String?
@@ -46,7 +46,7 @@ public struct DetectedController: Hashable, Sendable {
     }
 }
 
-/// Evento di collegamento rilevato confrontando due scansioni consecutive.
+/// A connection change detected between consecutive scans.
 public struct PortActivityEvent: Identifiable, Hashable, Sendable {
     public enum Kind: String, Sendable { case connected, disconnected }
     public let id = UUID()
@@ -59,15 +59,15 @@ public struct PortActivityEvent: Identifiable, Hashable, Sendable {
     public var date: Date
 }
 
-/// Logica di fusione tra quanto rilevato dal sistema e le scelte dell'utente.
+/// Merges hardware observations with the user’s mapping choices.
 public enum MappingEngine {
 
-    /// Integra una nuova scansione nel progetto:
-    ///  • aggiunge controller/porte nuovi, mantenendo le scelte già fatte;
-    ///  • registra le velocità viste (i "test" dell'utente);
-    ///  • include automaticamente le porte su cui è stato visto un dispositivo,
-    ///    finché l'utente non le ha modificate a mano.
-    /// - Returns: gli eventi di collegamento/scollegamento rispetto a `previouslyOccupied`.
+    /// Merges a new scan into the project.
+    /// - Adds newly detected controllers and ports while preserving existing assignments.
+    /// - Records the speeds observed during testing.
+    /// - Automatically includes ports where a device was detected unless
+    ///   the user already changed the assignment manually.
+    /// - Returns: Connection changes relative to the previous scan and the current occupied ports.
     @discardableResult
     public static func merge(scan: [DetectedController],
                              into project: inout MappingProject,
@@ -143,8 +143,8 @@ public enum MappingEngine {
 
     // MARK: Companion port
 
-    /// Suggerisce la companion di una porta: prima un collegamento già impostato, poi una porta
-    /// dell'altro bus con lo stesso numero nel nome (HS03 ↔ SS03), infine nessuna.
+    /// Prefers an existing companion link, then a port on the other bus with matching
+    /// digits in its name, such as HS03 and SS03. Returns nil if neither exists.
     public static func suggestedCompanion(for port: USBPort, in controller: USBController) -> USBPort? {
         if let cid = port.companionID, let c = controller.ports.first(where: { $0.id == cid }) { return c }
         guard port.bus != .unknown else { return nil }
@@ -156,8 +156,8 @@ public enum MappingEngine {
         }
     }
 
-    /// Collega due porte come la stessa presa fisica (o scollega se `b` è nil).
-    /// Allinea commento e tipo di connettore tra le due porte.
+    /// Links two logical ports on one physical socket or removes the link if bID is nil.
+    /// Shares comments and compatible connector assignments between the two ports.
     public static func link(_ aID: String, with bID: String?, in project: inout MappingProject) {
         // Scollega eventuali collegamenti precedenti.
         guard let a = project.port(withID: aID) else { return }
@@ -190,8 +190,8 @@ public enum MappingEngine {
         }
     }
 
-    /// Imposta il tipo di una porta e lo propaga alla companion (stessa presa = stesso tipo).
-    /// Un HS companion di una presa USB 3 / USB‑C prende lo stesso tipo della presa.
+    /// Sets the connector type and optionally propagates it to an included companion.
+    /// An HS companion on a USB 3 or USB-C socket uses the socket’s connector type.
     public static func setConnector(_ type: ConnectorType?, for portID: String,
                                     propagate: Bool = true, in project: inout MappingProject) {
         project.updatePort(portID) { $0.connector = type; $0.userEdited = true }
@@ -215,7 +215,7 @@ public enum MappingEngine {
         public var reason: String
     }
 
-    /// Porte candidate da escludere, in ordine di "sicurezza", per rientrare nel limite.
+    /// Ranks candidates for exclusion to bring the controller within the port limit.
     public static func limitSuggestions(for controller: USBController) -> [LimitSuggestion] {
         let excess = controller.activeEndpointCount - USBLimits.maxPortsPerController
         guard excess > 0 else { return [] }

@@ -1,7 +1,13 @@
-# Contribuire a USB Port Mapper
+# Contributing to USB Port Mapper
 
-Per segnalare un problema indica versione di macOS, versione di OpenCore, modello del controller USB, passi per riprodurlo, risultato atteso e risultato osservato.
+## Report a problem
 
-Evita di allegare EFI, config.plist, sessioni o dump completi di IORegistry. Oscura seriali, UUID e nomi dei dispositivi nelle schermate.
+Include your macOS and OpenCore versions, USB controller model, steps to reproduce the problem, expected behavior, and actual results. Specify whether you used demo mode or physical hardware.
 
-Per proporre modifiche apri una pull request con una descrizione e i risultati di `swift test` su macOS. Aggiungi un test di regressione per i bug riproducibili. Distingui le verifiche in demo da quelle su hardware reale.
+Keep your EFI, `config.plist`, session files, and full IORegistry dumps private. Remove serial numbers, UUIDs, and device names from screenshots before sharing them.
+
+## Submit a change
+
+Open a pull request describing the change and include the results of `swift test` on macOS. Add a regression test for reproducible bugs. Report demo tests and hardware checks separately.
+
+Write documentation and API reference comments in English. Preserve the Italian localization keys used by the app and add translations to the appropriate language resources.

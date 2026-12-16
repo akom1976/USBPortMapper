@@ -1,6 +1,6 @@
 import Foundation
 
-/// Salvataggio e caricamento dei progetti di mappatura (`.usbmap`, JSON leggibile).
+/// Reads and writes human-readable JSON projects with the .usbmap extension.
 public enum ProjectStore {
 
     public static func encode(_ project: MappingProject) throws -> Data {
@@ -14,8 +14,8 @@ public enum ProjectStore {
         try decodeMigrating(data).project
     }
 
-    /// Decodifica e aggiorna i progetti in formato vecchio.
-    /// - Returns: `migrated` = true se i risultati dei test sono stati azzerati.
+    /// Decodes a project and migrates older formats.
+    /// - Returns: The project and a flag indicating whether migration cleared the test results.
     public static func decodeMigrating(_ data: Data) throws -> (project: MappingProject, migrated: Bool) {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
@@ -53,8 +53,8 @@ public enum ProjectStore {
     }
 }
 
-/// Dati dimostrativi: permettono di provare l'interfaccia su una macchina senza XHCI
-/// (es. una VM) o di vedere un esempio di mappatura completa.
+/// Sample controllers for exploring the interface on a machine without XHCI,
+/// such as a virtual machine, or for trying a sample mapping.
 public enum DemoData {
     public static func controllers() -> [DetectedController] {
         var ports: [DetectedPort] = []

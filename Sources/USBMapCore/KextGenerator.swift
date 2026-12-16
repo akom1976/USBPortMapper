@@ -1,15 +1,15 @@
 import Foundation
 
-/// Genera il bundle `.kext` "codeless" (solo Contents/Info.plist) per OpenCore.
+/// Generates a codeless OpenCore kext containing only Contents/Info.plist.
 ///
-/// Struttura prodotta:
+/// Bundle structure
 /// ```
 /// USBMap.kext/
 /// └── Contents/
 ///     └── Info.plist
 /// ```
-/// In OpenCore il kext va aggiunto in `config.plist ▸ Kernel ▸ Add` con
-/// `BundlePath = USBMap.kext`, `ExecutablePath` vuoto e `PlistPath = Contents/Info.plist`.
+/// In OpenCore, add the bundle under Kernel → Add in config.plist.
+/// Set BundlePath to USBMap.kext and PlistPath to Contents/Info.plist. Leave ExecutablePath empty.
 public enum KextGenerator {
 
     public enum GeneratorError: LocalizedError {
@@ -25,19 +25,19 @@ public enum KextGenerator {
 
     // MARK: Codifica
 
-    /// Le proprietà `port` e `port-count` sono dati a 4 byte little‑endian (come in ACPI).
+    /// Encodes port and port-count values as four little-endian bytes.
     public static func portData(_ value: Int) -> Data {
         var le = UInt32(truncatingIfNeeded: value).littleEndian
         return Data(bytes: &le, count: 4)
     }
 
-    /// Nome della personality: "XHC-iMac19,1" se si fa matching sul modello, altrimenti "XHC".
+    /// Returns a personality name such as XHC-iMac19,1 with model matching or XHC without it.
     public static func personalityName(for controller: USBController, project: MappingProject) -> String {
         project.matchModel && !project.smbiosModel.isEmpty
             ? "\(controller.id)-\(project.smbiosModel)" : controller.id
     }
 
-    /// Dizionario `ports` per un controller: chiave = nome ACPI della porta.
+    /// Builds the controller’s ports dictionary keyed by ACPI port name.
     static func portsDictionary(for controller: USBController) -> [String: Any] {
         var ports: [String: Any] = [:]
         for p in controller.includedPorts {
@@ -56,7 +56,7 @@ public enum KextGenerator {
         return ports
     }
 
-    /// Personality IOKit per un singolo controller.
+    /// Creates an IOKit personality for one controller.
     static func personality(for c: USBController, project: MappingProject, bundleID: String, token: String?) -> [String: Any] {
         var merge: [String: Any] = [
             "port-count": portData(c.portCount),
@@ -107,14 +107,14 @@ public enum KextGenerator {
         return dict
     }
 
-    /// true se un altro controller esportato usa lo stesso nome per IONameMatch.
+    /// Returns true if another exported controller uses the same IONameMatch value.
     static func hasDuplicateMatchName(_ c: USBController, in project: MappingProject) -> Bool {
         project.controllers.contains {
             $0.id != c.id && $0.activeEndpointCount > 0 && $0.nameForMatching == c.nameForMatching
         }
     }
 
-    /// Contenuto completo dell'Info.plist come dizionario.
+    /// Builds the complete Info.plist dictionary.
     public static func infoDictionary(for project: MappingProject, token: String? = nil) -> [String: Any] {
         let name = project.bundleName.trimmingCharacters(in: .whitespaces)
         let bundleID = "com.hackintosh.\(name.replacingOccurrences(of: " ", with: ""))"
@@ -142,7 +142,7 @@ public enum KextGenerator {
         return info
     }
 
-    /// Info.plist serializzato in XML (anche per l'anteprima nell'app).
+    /// Serializes Info.plist as XML for export and preview.
     public static func infoPlistData(for project: MappingProject, token: String? = nil) throws -> Data {
         do {
             return try PropertyListSerialization.data(fromPropertyList: infoDictionary(for: project, token: token),
@@ -156,7 +156,7 @@ public enum KextGenerator {
         (try? infoPlistData(for: project)).flatMap { String(data: $0, encoding: .utf8) } ?? "<!-- errore -->"
     }
 
-    /// Scrive il bundle nella cartella indicata e restituisce l'URL del `.kext`.
+    /// Writes the bundle to the selected directory and returns its URL.
     @discardableResult
     public static func writeKext(for project: MappingProject, to directory: URL,
                                  overwrite: Bool = false, token: String? = nil) throws -> URL {
@@ -184,7 +184,7 @@ public enum KextGenerator {
         return kextURL
     }
 
-    /// Snippet da incollare in config.plist ▸ Kernel ▸ Add.
+    /// Generates an entry for Kernel → Add in config.plist.
     public static func configPlistSnippet(for project: MappingProject) -> String {
         """
         <dict>

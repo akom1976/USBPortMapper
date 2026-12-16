@@ -1,7 +1,7 @@
 import SwiftUI
 import USBMapCore
 
-/// Passo 1: controller rilevati, stato dei kext USB e test preliminari.
+/// Step 1 shows controllers, USB driver status, and preliminary tests.
 struct DiagnosticsView: View {
     @EnvironmentObject var model: AppModel
 

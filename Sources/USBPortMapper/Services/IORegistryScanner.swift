@@ -2,17 +2,17 @@ import Foundation
 import IOKit
 import USBMapCore
 
-/// Legge controller, porte e dispositivi USB dall'IORegistry tramite IOKit.
+/// Reads USB controllers, ports, and devices from IORegistry through IOKit.
 ///
-/// Gerarchia tipica nel piano IOService (vista con `ioreg -p IOService -l`):
+/// Typical IOService hierarchy reported by ioreg -p IOService -l
 /// ```
-/// XHC@14              <IOPCIDevice>                 ← dispositivo PCI (vendor-id, device-id, class-code)
-/// └─ XHC@14000000     <AppleUSBXHCISPTLP>           ← driver XHCI di Apple (conforme ad AppleUSBXHCI)
-///    ├─ HS01@14100000 <AppleUSB20XHCIPort>          ← porta USB 2.0 (proprietà "port", "UsbConnector")
-///    │  └─ Chiavetta@14100000 <IOUSBHostDevice>     ← dispositivo collegato ("USBSpeed", "USB Product Name")
-///    └─ SS01@14500000 <AppleUSB30XHCIPort>          ← porta USB 3.x
+/// XHC@14               <IOPCIDevice>          PCI vendor, device, and class IDs
+/// └─ XHC@14000000      <AppleUSBXHCISPTLP>    Apple XHCI driver
+///    ├─ HS01@14100000  <AppleUSB20XHCIPort>   USB 2 port address and UsbConnector
+///    │  └─ Flash drive <IOUSBHostDevice>      USBSpeed and USB Product Name
+///    └─ SS01@14500000  <AppleUSB30XHCIPort>   USB 3 port
 /// ```
-/// Nessun privilegio di root è necessario: l'IORegistry è leggibile da qualsiasi utente.
+/// Reading these IORegistry properties does not require root privileges.
 final class IORegistryScanner {
 
     struct ScanResult {
@@ -85,8 +85,8 @@ final class IORegistryScanner {
 
     // MARK: Controller XHCI senza driver (servono XHCI-unsupported / USBToolBox)
 
-    /// Cerca dispositivi PCI con class-code 0x0C0330 (USB XHCI) a cui macOS non ha agganciato
-    /// un driver AppleUSBXHCI.
+    /// Finds PCI devices with XHCI class code 0x0C0330 that have
+    /// no attached AppleUSBXHCI driver.
     private func scanUnclaimedXHCI(native: [DetectedController], excluding claimedPaths: Set<String>) -> [DetectedController] {
         var result: [DetectedController] = []
         forEachService(matching: "IOPCIDevice") { pci in
@@ -133,7 +133,7 @@ final class IORegistryScanner {
         IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
     }
 
-    /// Le proprietà ACPI/PCI numeriche sono spesso `Data` little‑endian (es. "port" = <01000000>).
+    /// Numeric ACPI and PCI properties often use little-endian data, such as 01000000 for port 1.
     private func uint32Property(_ entry: io_registry_entry_t, _ key: String) -> UInt32? {
         switch property(entry, key) {
         case let data as Data:
@@ -169,7 +169,7 @@ final class IORegistryScanner {
         return cf as String
     }
 
-    /// Se due controller hanno lo stesso nome ACPI (succede con alcuni DSDT) aggiunge un suffisso.
+    /// Adds a suffix when multiple controllers share an ACPI name.
     private func uniqueName(_ name: String, in existing: [DetectedController]) -> String {
         var candidate = name
         var n = 2
